@@ -1,8 +1,9 @@
-/* CMB Modifications: opening hours, the bike part picker, and the WhatsApp enquiry. No dependencies. */
+/* CMB Modifications: opening hours, the bike part picker, the products, and the WhatsApp enquiry. No dependencies. */
 (() => {
   'use strict';
 
   const PHONE = '94729444566';
+  const ERP = 'https://cmb-modifications-erp.netlify.app'; // the shop's ERP, where the products come from
   const TIME_ZONE = 'Asia/Colombo';
 
   // Opening hours in minutes after midnight, Sunday first. null = closed.
@@ -207,6 +208,138 @@
     }, { passive: true });
   }
 
+  /* ---------- what we sell: items ticked "Show on the website" in the ERP ---------- */
+
+  const STEP = 12; // how many products show at first, and how many more each time
+  const productsPart = $('[data-products]'), wall = $('[data-product-list]'), kinds = $('[data-product-kinds]'), more = $('[data-product-more]');
+  const card = $('[data-product]'), cardPhoto = $('[data-product-photo]');
+  const tiles = new Map(); // product: its tile
+  let products = [], kind = '', showing = STEP, opened = null;
+
+  const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+  const fitText = (fits) => (!fits || /^(universal|all|any|most|fits)\b/i.test(fits) ? fits : `Fits ${fits}`);
+
+  // Rows of four, then threes where the number needs them, so every row is full.
+  function rowsFor(n) {
+    if (n < 6) return n === 5 ? [3, 2] : [n];
+    const threes = (4 - (n % 4)) % 4;
+    return [...Array((n - threes * 3) / 4).fill(4), ...Array(threes).fill(3)];
+  }
+
+  function tileFor(p) {
+    if (tiles.has(p)) return tiles.get(p);
+    const tile = make('li', 'tile'), photo = make('div', 'tile-photo'), body = make('div', 'tile-body'), name = make('h3', ''), button = make('button', '', p.name);
+    button.type = 'button';
+    photo.append(Object.assign(make('img', ''), { alt: '', loading: 'lazy', decoding: 'async', onerror() { this.style.visibility = 'hidden'; } })); // a plain panel, not a broken picture
+    name.append(button);
+    body.append(name);
+    if (p.fits) body.append(make('p', 'tile-fits', fitText(p.fits)));
+    if (p.description) body.append(make('p', 'tile-text', p.description));
+    tile.append(photo, body);
+    tile.addEventListener('click', () => openProduct(p));
+    tiles.set(p, tile);
+    return tile;
+  }
+
+  function showProducts() {
+    const matching = products.filter((p) => !kind || p.category === kind);
+    const visible = matching.slice(0, matching.length > showing + 4 ? showing : matching.length); // no button for the last few
+    const places = rowsFor(visible.length).flatMap((inRow) => Array.from({ length: inRow }, (_, i) => ({ inRow, at: inRow === 1 ? 'only' : ['first', 'mid', 'last'][i === 0 ? 0 : i < inRow - 1 ? 1 : 2] })));
+    wall.replaceChildren(...visible.map((p, i) => {
+      const tile = tileFor(p);
+      tile.dataset.at = places[i].at;
+      tile.style.setProperty('--in-row', places[i].inRow);
+      tile.style.setProperty('--span', 12 / places[i].inRow);
+      return tile;
+    }));
+    for (const p of visible) { // the small photo is sharp enough for a small tile
+      const tile = tiles.get(p), img = $('img', tile), size = tile.clientWidth * devicePixelRatio > 620 ? p.large : p.photo;
+      if (img.src !== size && img.src !== p.large) img.src = size;
+    }
+    const left = matching.length - visible.length;
+    more.hidden = !left;
+    $('span', more).textContent = `Show ${Math.min(STEP, left)} more`;
+    $$('.chip', kinds).forEach((chip) => chip.setAttribute('aria-pressed', String(chip.value === kind)));
+  }
+
+  more.addEventListener('click', () => {
+    const next = showing;
+    showing += STEP;
+    showProducts();
+    $('button', wall.children[next]).focus({ preventScroll: true });
+  });
+
+  // Grows the photo out of the list when a product opens, and back into it when it closes.
+  function morph(from, to, change) {
+    if (!document.startViewTransition || calm.matches) return change();
+    from.style.viewTransitionName = 'product-photo';
+    document.startViewTransition(async () => {
+      from.style.viewTransitionName = '';
+      await change();
+      to.style.viewTransitionName = 'product-photo';
+    }).finished.finally(() => { to.style.viewTransitionName = ''; });
+  }
+
+  function askPrice() {
+    if (!opened) return;
+    const bike = bikeName();
+    $('[data-product-ask]').href = waLink(`Hi CMB Modifications.${bike ? ` My bike is a ${bike}.` : ''} How much is "${opened.name}" from your website, and is it in the shop?`);
+  }
+
+  function openProduct(p) {
+    const tilePhoto = $('.tile-photo', tiles.get(p));
+    morph(tilePhoto, cardPhoto, () => {
+      opened = p;
+      cardPhoto.src = $('img', tilePhoto).currentSrc || p.photo;
+      cardPhoto.alt = p.name;
+      $('[data-product-name]').textContent = p.name;
+      $('[data-product-fits]').textContent = fitText(p.fits);
+      $('[data-product-text]').textContent = p.description;
+      askPrice();
+      card.showModal();
+      $('.product-card').scrollTop = 0;
+      return cardPhoto.decode().catch(() => {});
+    });
+    const large = Object.assign(new Image(), { src: p.large });
+    large.decode().then(() => { if (opened === p) cardPhoto.src = large.src; }, () => {});
+  }
+
+  function closeProduct() {
+    if (!opened) return;
+    const tilePhoto = $('.tile-photo', tiles.get(opened));
+    opened = null;
+    morph(cardPhoto, tilePhoto, () => card.close());
+  }
+  $('[data-product-close]').addEventListener('click', closeProduct);
+  card.addEventListener('cancel', (e) => { e.preventDefault(); closeProduct(); }); // Escape, or Back on Android
+  card.addEventListener('click', (e) => { if (e.target === card) closeProduct(); }); // beside the card
+
+  fetch(`${ERP}/api/website/products`).then((res) => (res.ok ? res.json() : Promise.reject(new Error(`The ERP answered ${res.status}`)))).then((list) => {
+    const at = (path) => new URL(path, ERP).href;
+    products = list.products.map((p) => ({ ...p, photo: at(p.photo), large: at(p.large) }));
+    if (!products.length) return;
+    const names = [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (products.length > 6 && names.length > 1) {
+      kinds.hidden = false;
+      kinds.append(...['', ...names].map((name) => Object.assign(make('button', 'chip', name || 'All'), { type: 'button', value: name })));
+      kinds.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        kind = chip.value;
+        showing = STEP;
+        showProducts();
+      });
+    }
+    // If the list arrives after someone has scrolled past it, keep what they're reading where it is.
+    const page = document.documentElement.style, after = productsPart.nextElementSibling, was = after.getBoundingClientRect().top;
+    page.overflowAnchor = 'none';
+    productsPart.hidden = false;
+    $('[data-products-link]').hidden = false;
+    showProducts();
+    if (was < innerHeight / 2) scrollBy({ top: after.getBoundingClientRect().top - was, behavior: 'instant' });
+    page.overflowAnchor = '';
+  }).catch((e) => console.warn('The products couldn’t be loaded, so that part of the page stays hidden.', e));
+
   /* ---------- enquiry ---------- */
 
   const form = $('[data-enquiry]');
@@ -234,6 +367,7 @@
   bikeInputs.forEach((input) => input.addEventListener('input', () => {
     bikeInputs.forEach((other) => { if (other !== input) other.value = input.value; });
     updateAsk();
+    askPrice();
     updateEnquiry();
   }));
   form.addEventListener('input', updateEnquiry);
