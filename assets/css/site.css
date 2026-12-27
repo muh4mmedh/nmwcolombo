@@ -132,13 +132,16 @@ main { container-type: inline-size; }
   --shout: calc((100cqw - 2 * var(--gutter)) / 4.14);
   --shout-h: calc(var(--shout) * 1.68);
   --start: calc(var(--top-h) + 14px);
-  position: relative; overflow: clip; padding-top: var(--start); height: calc(var(--start) + var(--shout-h) + 84cqw);
+  position: relative; overflow: clip; padding-top: var(--start); height: calc(var(--start) + var(--shout-h) + 85.5cqw);
 }
 .stage::after { content: ""; position: absolute; inset: auto 0 0; height: 72px; z-index: 3; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
-.cam { position: absolute; width: 167.5cqw; left: -12.7cqw; top: calc(var(--start) + var(--shout-h) - 24cqw); aspect-ratio: 3 / 2; transform-origin: 0 0; transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(var(--zoom, 1)); transition: transform 0.95s var(--ease); }
+.cam { position: absolute; width: 185cqw; left: -14.9cqw; top: calc(var(--start) + var(--shout-h) - 34cqw); aspect-ratio: 3 / 2; transform-origin: 0 0; transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(var(--zoom, 1)); transition: transform 0.95s var(--ease); }
 .stage.is-still .cam { transition: none; }
 .cam picture, .cam img { width: 100%; height: 100%; }
-.cam-ground { z-index: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 84%, transparent), linear-gradient(#000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 84%, transparent), linear-gradient(#000 88%, transparent); mask-composite: intersect; }
+.cam-ground { z-index: 0; }
+/* The backdrop starts 270px (of 1950) left of the bike's own frame, so it runs off the side of the screen. */
+.cam-ground picture { position: absolute; left: calc(-270% / 16.8); width: calc(1950% / 16.8); max-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 86%, transparent), linear-gradient(#000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 86%, transparent), linear-gradient(#000 88%, transparent); mask-composite: intersect; }
+.cam-ground img { max-width: none; }
 .cam-bike { z-index: 2; }
 .shout { position: relative; z-index: 1; font: 400 var(--shout)/0.84 var(--display); text-transform: uppercase; padding-inline: var(--gutter); transition: opacity 0.45s; }
 .shout span { display: block; white-space: nowrap; }
@@ -402,6 +405,7 @@ html:has(.product[open]) { overflow: hidden; }
   .dock-main { background: linear-gradient(100deg, var(--hot), var(--amber) 60%); color: var(--ink); }
   .dock :focus-visible { outline-offset: -4px; }
   .dock-main:focus-visible { outline-color: var(--ink); }
+  @media (max-width: 359px) { .dock a { gap: 6px; font-size: 1rem; } }
 }
 
 @media (prefers-reduced-motion: reduce) {

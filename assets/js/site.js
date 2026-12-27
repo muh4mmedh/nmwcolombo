@@ -20,14 +20,15 @@
   const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   // x, y: where the part sits on the photo (0 to 1). zoom: how far the camera moves in.
+  // hidden: the photo doesn't show it, so it gets no marker. The chain runs on the far side of this wheel.
   const PARTS = {
-    exhaust:    { x: 0.372, y: 0.685, zoom: 2.7,  title: 'Exhaust',             text: 'High-performance exhaust systems for your make and model.',                                      cta: 'Ask about exhausts',      ask: 'an exhaust' },
-    engine:     { x: 0.410, y: 0.758, zoom: 2.6,  title: 'Engine and ECU',      text: 'Engine tuning and ECU remaps, plus pistons, big-bore kits and camshafts from NMW Racing.',       cta: 'Ask about tuning',        ask: 'engine tuning or an ECU remap' },
-    suspension: { x: 0.488, y: 0.615, zoom: 2.9,  title: 'Suspension',          text: 'Suspension upgrades, front and rear.',                                                           cta: 'Ask about suspension',    ask: 'suspension' },
-    lights:     { x: 0.277, y: 0.470, zoom: 2.3,  title: 'Lights',              text: 'Replacement and upgrade lighting for your bike.',                                                 cta: 'Ask about lights',        ask: 'lights' },
-    body:       { x: 0.402, y: 0.500, zoom: 2.0,  title: 'Body kit',            text: 'Custom body kits to change how the bike looks.',                                                  cta: 'Ask about body kits',     ask: 'a body kit' },
-    brakes:     { x: 0.200, y: 0.790, zoom: 2.3,  title: 'Brakes',              text: 'Brake pads and discs, including the NMW Racing range.',                                           cta: 'Ask about brakes',        ask: 'brakes' },
-    drive:      { x: 0.590, y: 0.712, zoom: 2.5,  title: 'Chain and sprockets', text: 'Chains and sprockets, OEM or aftermarket.',                                                       cta: 'Ask about a chain or sprockets', ask: 'a chain or sprockets' },
+    exhaust:    { x: 0.290, y: 0.761, zoom: 2.1,  title: 'Exhaust',             text: 'High-performance exhaust systems for your make and model.',                                      cta: 'Ask about exhausts',      ask: 'an exhaust' },
+    engine:     { x: 0.281, y: 0.657, zoom: 2.2,  title: 'Engine and ECU',      text: 'Engine tuning and ECU remaps, plus pistons, big-bore kits and camshafts from NMW Racing.',       cta: 'Ask about tuning',        ask: 'engine tuning or an ECU remap' },
+    suspension: { x: 0.250, y: 0.565, zoom: 2.3,  title: 'Suspension',          text: 'Suspension upgrades, front and rear.',                                                           cta: 'Ask about suspension',    ask: 'suspension' },
+    lights:     { x: 0.483, y: 0.415, zoom: 2.0,  title: 'Lights',              text: 'Replacement and upgrade lighting for your bike.',                                                 cta: 'Ask about lights',        ask: 'lights' },
+    body:       { x: 0.375, y: 0.451, zoom: 1.7,  title: 'Body kit',            text: 'Custom body kits to change how the bike looks.',                                                  cta: 'Ask about body kits',     ask: 'a body kit' },
+    brakes:     { x: 0.480, y: 0.787, zoom: 2.0,  title: 'Brakes',              text: 'Brake pads and discs, including the NMW Racing range.',                                           cta: 'Ask about brakes',        ask: 'brakes' },
+    drive:      { x: 0.149, y: 0.677, zoom: 2.0,  hidden: true, title: 'Chain and sprockets', text: 'Chains and sprockets, OEM or aftermarket.',                                                       cta: 'Ask about a chain or sprockets', ask: 'a chain or sprockets' },
   };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -91,7 +92,7 @@
   const bikeInputs = $$('[data-bike]');
   let current = null;
 
-  const spots = Object.entries(PARTS).map(([id, part], i) => {
+  const spots = Object.entries(PARTS).filter(([, part]) => !part.hidden).map(([id, part], i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'spot';
@@ -120,7 +121,7 @@
   }
 
   function sharpen() { // ask the browser for the largest photo once someone looks closely
-    $$('[data-hires]').forEach((s) => { s.sizes = '3200px'; });
+    $$('[data-hires]').forEach((s) => { s.sizes = '2950px'; });
   }
 
   const bikeName = () => (bikeInputs.find((i) => i.value.trim()) || { value: '' }).value.trim();
@@ -176,8 +177,8 @@
     });
     chip.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); chip.click(); } });
     for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) {
-      chip.addEventListener(on, () => spot.classList.add('is-hint'));
-      chip.addEventListener(off, () => spot.classList.remove('is-hint'));
+      chip.addEventListener(on, () => spot?.classList.add('is-hint'));
+      chip.addEventListener(off, () => spot?.classList.remove('is-hint'));
     }
   });
   $('[data-back]').addEventListener('click', reset);

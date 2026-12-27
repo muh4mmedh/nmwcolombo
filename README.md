@@ -32,7 +32,8 @@ Stock photos from Pexels, free for commercial use under the [Pexels licence](htt
 
 | File | Photo | Changes made |
 | --- | --- | --- |
-| `bike`, `ground`, `share.jpg` | https://www.pexels.com/photo/modern-motorcycle-against-rustic-brick-wall-36838999/ | Bike cut out, background darkened |
+| `black-duke`, `share.jpg` | https://www.pexels.com/photo/black-motorcycle-parked-on-a-grass-field-37273238/ | Bike cut out. Number plate, stickers and weeds removed, white rear spring and orange reflector blacked out, running lights turned on, colour |
+| `car-park`, `share.jpg` | https://www.pexels.com/photo/orange-fence-on-a-parking-lot-18145259/ | Green lights removed, colour, darkened, shadow added for the bike |
 | `parts` | https://www.pexels.com/photo/close-up-of-motorcycle-chain-and-sprocket-37811511/ | Colour |
 | `workshop` | https://www.pexels.com/photo/close-up-shot-of-a-person-fixing-an-engine-of-a-motorcycle-11890956/ | Colour |
 | `pistons` | https://www.pexels.com/photo/four-pistons-with-connecting-rods-on-engine-190539/ | Green paint neutralised |
