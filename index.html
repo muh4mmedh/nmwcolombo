@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/black-duke-900.avif 900w, assets/img/black-duke-1600.avif 1600w, assets/img/black-duke-2200.avif 2200w, assets/img/black-duke-2950.avif 2950w" imagesizes="(min-width: 1024px) 100vw, 185vw" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/site.css?v=2">
+<link rel="stylesheet" href="assets/css/site.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">
 {
@@ -77,7 +77,7 @@
   </a>
   <nav class="nav" id="nav" aria-label="Main">
     <a href="#work">Parts and workshop</a>
-    <a href="#products" data-products-link hidden>What we sell</a>
+    <a href="products.html">Products</a>
     <a href="#nmw">NMW Racing</a>
     <a href="#enquire">Enquire</a>
     <a href="#visit">Visit</a>
@@ -190,6 +190,7 @@
   <div class="chips" data-product-kinds role="group" aria-label="Choose a category" hidden></div>
   <ul class="wall" data-product-list></ul>
   <button class="btn btn-dark" type="button" data-product-more hidden><span></span></button>
+  <a class="btn btn-amber" href="products.html"><span>See what’s in stock</span></a>
 </section>
 
 <section class="nmw" id="nmw">
@@ -298,6 +299,7 @@
     <div class="product-body">
       <h2 id="product-name" data-product-name tabindex="-1" autofocus></h2>
       <p class="product-fits" data-product-fits></p>
+      <p class="product-stock" data-product-stock></p>
       <p class="product-text" data-product-text></p>
       <label class="field"><span>Your bike</span>
         <input type="text" data-bike autocomplete="off" list="bikes" placeholder="Make, model and year" maxlength="60"></label>
@@ -327,6 +329,6 @@
   <a href="https://www.google.com/maps/dir/?api=1&amp;destination=NMW%20Colombo&amp;destination_place_id=ChIJOy4y9Rpb4joRDzLach1oCN8" target="_blank" rel="noopener"><svg><use href="#i-route"/></svg>Directions</a>
 </nav>
 
-<script src="assets/js/site.js?v=2" defer></script>
+<script src="assets/js/site.js?v=3" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* CMB Modifications: opening hours, the bike part picker, the products, and the WhatsApp enquiry. No dependencies. */
+/* CMB Modifications: opening hours, the bike part picker, the products, and the WhatsApp enquiry. Used by both pages. No dependencies. */
 (() => {
   'use strict';
 
@@ -84,137 +84,144 @@
   };
   menu.addEventListener('click', () => setMenu(!top.classList.contains('is-open')));
   $$('.nav a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   /* ---------- the bike ---------- */
 
-  const stage = $('[data-stage]'), cam = $('.cam-bike'), hero = $('[data-hero]');
-  const intro = $('[data-intro]'), panel = $('[data-part-panel]'), chips = $$('[data-chips] .chip');
   const bikeInputs = $$('[data-bike]');
-  let current = null;
-
-  const spots = Object.entries(PARTS).filter(([, part]) => !part.hidden).map(([id, part], i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'spot';
-    b.dataset.part = id;
-    b.style.cssText = `left:${part.x * 100}%;top:${part.y * 100}%;--i:${i}`;
-    b.innerHTML = `<i></i><span>${part.title}</span>`;
-    b.addEventListener('click', () => select(id));
-    $('[data-spots]').append(b);
-    return b;
-  });
-
-  function aim() {
-    if (!current) {
-      ['--tx', '--ty'].forEach((p) => stage.style.setProperty(p, '0px'));
-      stage.style.setProperty('--zoom', '1');
-      return;
-    }
-    const { x, y, zoom } = PARTS[current];
-    const targetX = stage.clientWidth * (wide.matches ? 0.34 : 0.5);
-    const targetY = (stage.clientHeight + top.offsetHeight) / 2 + (wide.matches ? 0 : 50); // middle of what shows below the header
-    // Put the part on target, but never so far over that the edge of the photo shows.
-    const move = (target, start, size, view, at) => Math.min(-start, Math.max(view - start - size * zoom, target - start - at * size * zoom));
-    stage.style.setProperty('--tx', `${move(targetX, cam.offsetLeft, cam.offsetWidth, stage.clientWidth, x)}px`);
-    stage.style.setProperty('--ty', `${move(targetY, cam.offsetTop, cam.offsetHeight, stage.clientHeight, y)}px`);
-    stage.style.setProperty('--zoom', String(zoom));
-  }
-
-  function sharpen() { // ask the browser for the largest photo once someone looks closely
-    $$('[data-hires]').forEach((s) => { s.sizes = '2950px'; });
-  }
-
   const bikeName = () => (bikeInputs.find((i) => i.value.trim()) || { value: '' }).value.trim();
+  const picker = $('[data-stage]') && bikePicker(); // only the home page has the bike
 
-  function updateAsk() {
-    if (!current) return;
-    const bike = bikeName(), part = PARTS[current];
-    $('[data-part-ask]').href = waLink(`Hi CMB Modifications.${bike ? ` My bike is a ${bike}.` : ''} I'm asking about ${part.ask}.`);
-  }
+  function bikePicker() {
+    const stage = $('[data-stage]'), cam = $('.cam-bike'), hero = $('[data-hero]');
+    const intro = $('[data-intro]'), panel = $('[data-part-panel]'), chips = $$('[data-chips] .chip');
+    let current = null;
 
-  function select(id) {
-    current = id;
-    const part = PARTS[id];
-    sharpen();
-    $('[data-part-title]').textContent = part.title;
-    $('[data-part-text]').textContent = part.text;
-    $('[data-part-cta]').textContent = part.cta;
-    intro.hidden = true;
-    panel.hidden = false;
-    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.part === id)));
-    stage.classList.add('is-zoomed');
-    zoomed = true;
-    onScroll();
-    aim();
-    updateAsk();
-    // On a phone, bring the button into view without losing sight of the bike.
-    if (!wide.matches) requestAnimationFrame(() => $('[data-part-ask]').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }));
-  }
-
-  function reset() {
-    if (!current) return;
-    const chip = chips.find((c) => c.dataset.part === current);
-    const hadFocus = panel.contains(document.activeElement);
-    current = null;
-    intro.hidden = false;
-    panel.hidden = true;
-    chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
-    stage.classList.remove('is-zoomed');
-    zoomed = false;
-    onScroll();
-    aim();
-    if (hadFocus && chip) chip.focus({ preventScroll: true });
-  }
-
-  chips.forEach((chip) => {
-    chip.setAttribute('role', 'button');
-    chip.setAttribute('aria-pressed', 'false');
-    const spot = spots.find((s) => s.dataset.part === chip.dataset.part);
-    chip.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (chip.dataset.part === current) return reset();
-      select(chip.dataset.part);
+    const spots = Object.entries(PARTS).filter(([, part]) => !part.hidden).map(([id, part], i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'spot';
+      b.dataset.part = id;
+      b.style.cssText = `left:${part.x * 100}%;top:${part.y * 100}%;--i:${i}`;
+      b.innerHTML = `<i></i><span>${part.title}</span>`;
+      b.addEventListener('click', () => select(id));
+      $('[data-spots]').append(b);
+      return b;
     });
-    chip.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); chip.click(); } });
-    for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) {
-      chip.addEventListener(on, () => spot?.classList.add('is-hint'));
-      chip.addEventListener(off, () => spot?.classList.remove('is-hint'));
+
+    function aim() {
+      if (!current) {
+        ['--tx', '--ty'].forEach((p) => stage.style.setProperty(p, '0px'));
+        stage.style.setProperty('--zoom', '1');
+        return;
+      }
+      const { x, y, zoom } = PARTS[current];
+      const targetX = stage.clientWidth * (wide.matches ? 0.34 : 0.5);
+      const targetY = (stage.clientHeight + top.offsetHeight) / 2 + (wide.matches ? 0 : 50); // middle of what shows below the header
+      // Put the part on target, but never so far over that the edge of the photo shows.
+      const move = (target, start, size, view, at) => Math.min(-start, Math.max(view - start - size * zoom, target - start - at * size * zoom));
+      stage.style.setProperty('--tx', `${move(targetX, cam.offsetLeft, cam.offsetWidth, stage.clientWidth, x)}px`);
+      stage.style.setProperty('--ty', `${move(targetY, cam.offsetTop, cam.offsetHeight, stage.clientHeight, y)}px`);
+      stage.style.setProperty('--zoom', String(zoom));
     }
-  });
-  $('[data-back]').addEventListener('click', reset);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { reset(); setMenu(false); } });
 
-  let resizeTimer;
-  addEventListener('resize', () => {
-    stage.classList.add('is-still');
-    aim();
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => stage.classList.remove('is-still'), 120);
-  });
+    function sharpen() { // ask the browser for the largest photo once someone looks closely
+      $$('[data-hires]').forEach((s) => { s.sizes = '2950px'; });
+    }
 
-  // The headline stands behind the bike, so let it drift a little with the pointer.
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm.matches) {
-    let x = 0, y = 0, tx = 0, ty = 0, running = false;
-    const tick = () => {
-      x += (tx - x) * 0.09; y += (ty - y) * 0.09;
-      stage.style.setProperty('--mx', x.toFixed(3));
-      stage.style.setProperty('--my', y.toFixed(3));
-      running = Math.abs(tx - x) + Math.abs(ty - y) > 0.004;
-      if (running) requestAnimationFrame(tick);
-    };
-    hero.addEventListener('pointermove', (e) => {
-      tx = (e.clientX / innerWidth) * 2 - 1;
-      ty = (e.clientY / innerHeight) * 2 - 1;
-      if (!running) { running = true; requestAnimationFrame(tick); }
-    }, { passive: true });
+    function updateAsk() {
+      if (!current) return;
+      const bike = bikeName(), part = PARTS[current];
+      $('[data-part-ask]').href = waLink(`Hi CMB Modifications.${bike ? ` My bike is a ${bike}.` : ''} I'm asking about ${part.ask}.`);
+    }
+
+    function select(id) {
+      current = id;
+      const part = PARTS[id];
+      sharpen();
+      $('[data-part-title]').textContent = part.title;
+      $('[data-part-text]').textContent = part.text;
+      $('[data-part-cta]').textContent = part.cta;
+      intro.hidden = true;
+      panel.hidden = false;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.part === id)));
+      stage.classList.add('is-zoomed');
+      zoomed = true;
+      onScroll();
+      aim();
+      updateAsk();
+      // On a phone, bring the button into view without losing sight of the bike.
+      if (!wide.matches) requestAnimationFrame(() => $('[data-part-ask]').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }));
+    }
+
+    function reset() {
+      if (!current) return;
+      const chip = chips.find((c) => c.dataset.part === current);
+      const hadFocus = panel.contains(document.activeElement);
+      current = null;
+      intro.hidden = false;
+      panel.hidden = true;
+      chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      stage.classList.remove('is-zoomed');
+      zoomed = false;
+      onScroll();
+      aim();
+      if (hadFocus && chip) chip.focus({ preventScroll: true });
+    }
+
+    chips.forEach((chip) => {
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('aria-pressed', 'false');
+      const spot = spots.find((s) => s.dataset.part === chip.dataset.part);
+      chip.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (chip.dataset.part === current) return reset();
+        select(chip.dataset.part);
+      });
+      chip.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); chip.click(); } });
+      for (const [on, off] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) {
+        chip.addEventListener(on, () => spot?.classList.add('is-hint'));
+        chip.addEventListener(off, () => spot?.classList.remove('is-hint'));
+      }
+    });
+    $('[data-back]').addEventListener('click', reset);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') reset(); });
+
+    let resizeTimer;
+    addEventListener('resize', () => {
+      stage.classList.add('is-still');
+      aim();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => stage.classList.remove('is-still'), 120);
+    });
+
+    // The headline stands behind the bike, so let it drift a little with the pointer.
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !calm.matches) {
+      let x = 0, y = 0, tx = 0, ty = 0, running = false;
+      const tick = () => {
+        x += (tx - x) * 0.09; y += (ty - y) * 0.09;
+        stage.style.setProperty('--mx', x.toFixed(3));
+        stage.style.setProperty('--my', y.toFixed(3));
+        running = Math.abs(tx - x) + Math.abs(ty - y) > 0.004;
+        if (running) requestAnimationFrame(tick);
+      };
+      hero.addEventListener('pointermove', (e) => {
+        tx = (e.clientX / innerWidth) * 2 - 1;
+        ty = (e.clientY / innerHeight) * 2 - 1;
+        if (!running) { running = true; requestAnimationFrame(tick); }
+      }, { passive: true });
+    }
+
+    return { updateAsk };
   }
 
-  /* ---------- what we sell: items ticked "Show on the website" in the ERP ---------- */
+  /* ---------- products: items ticked "Show on the website" in the ERP. The home page shows them all, products.html only what's in stock ---------- */
 
   const STEP = 12; // how many products show at first, and how many more each time
   const productsPart = $('[data-products]'), wall = $('[data-product-list]'), kinds = $('[data-product-kinds]'), more = $('[data-product-more]');
   const card = $('[data-product]'), cardPhoto = $('[data-product-photo]');
   const tiles = new Map(); // product: its tile
+  const search = $('[data-product-search]'), note = $('[data-product-note]'), noteAsk = $('[data-product-note-ask]'), stockPage = Boolean(note); // these are only on products.html
   let products = [], kind = '', showing = STEP, opened = null;
 
   const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -243,7 +250,8 @@
   }
 
   function showProducts() {
-    const matching = products.filter((p) => !kind || p.category === kind);
+    const words = (search?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    const matching = products.filter((p) => (!kind || p.category === kind) && words.every((w) => `${p.name} ${p.fits} ${p.category} ${p.description}`.toLowerCase().includes(w)));
     const visible = matching.slice(0, matching.length > showing + 4 ? showing : matching.length); // no button for the last few
     const places = rowsFor(visible.length).flatMap((inRow) => Array.from({ length: inRow }, (_, i) => ({ inRow, at: inRow === 1 ? 'only' : ['first', 'mid', 'last'][i === 0 ? 0 : i < inRow - 1 ? 1 : 2] })));
     wall.replaceChildren(...visible.map((p, i) => {
@@ -261,7 +269,20 @@
     more.hidden = !left;
     $('span', more).textContent = `Show ${Math.min(STEP, left)} more`;
     $$('.chip', kinds).forEach((chip) => chip.setAttribute('aria-pressed', String(chip.value === kind)));
+    if (!stockPage) return;
+    if (matching.length) return say(`${matching.length} ${matching.length === 1 ? 'product' : 'products'} in stock`);
+    const wanted = search.value.trim();
+    say(`Nothing in stock matches${wanted ? ` “${wanted}”` : ''}${kind ? ` in ${kind}` : ''}. Message us and we’ll check for you.`, `Hi CMB Modifications. I'm looking for ${wanted || `something in ${kind}`}. Can you get it?`);
   }
+
+  /** The line above the list on products.html. With a question, it offers to ask it on WhatsApp. */
+  function say(text, question) {
+    note.textContent = text;
+    noteAsk.hidden = !question;
+    if (question) noteAsk.href = waLink(question);
+  }
+
+  search?.addEventListener('input', () => { showing = STEP; showProducts(); });
 
   more.addEventListener('click', () => {
     const next = showing;
@@ -284,7 +305,7 @@
   function askPrice() {
     if (!opened) return;
     const bike = bikeName();
-    $('[data-product-ask]').href = waLink(`Hi CMB Modifications.${bike ? ` My bike is a ${bike}.` : ''} How much is "${opened.name}" from your website, and is it in the shop?`);
+    $('[data-product-ask]').href = waLink(`Hi CMB Modifications.${bike ? ` My bike is a ${bike}.` : ''} How much is "${opened.name}" from your website${opened.inStock ? '? It says you have it in stock.' : ', and can you get it?'}`);
   }
 
   function openProduct(p) {
@@ -296,6 +317,8 @@
       $('[data-product-name]').textContent = p.name;
       $('[data-product-fits]').textContent = fitText(p.fits);
       $('[data-product-text]').textContent = p.description;
+      $('[data-product-stock]').textContent = p.inStock ? 'In stock' : 'Out of stock right now';
+      $('[data-product-stock]').classList.toggle('is-in', p.inStock);
       askPrice();
       card.showModal();
       $('.product-card').scrollTop = 0;
@@ -317,8 +340,11 @@
 
   fetch(`${ERP}/api/website/products`).then((res) => (res.ok ? res.json() : Promise.reject(new Error(`The ERP answered ${res.status}`)))).then((list) => {
     const at = (path) => new URL(path, ERP).href;
-    products = list.products.map((p) => ({ ...p, photo: at(p.photo), large: at(p.large) }));
-    if (!products.length) return;
+    products = list.products.filter((p) => !stockPage || p.inStock).map((p) => ({ ...p, photo: at(p.photo), large: at(p.large) }));
+    if (!products.length) {
+      if (stockPage) say('Nothing is listed as in stock right now. Message us and we’ll check for you.', "Hi CMB Modifications. I'm looking for a part.");
+      return;
+    }
     const names = [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     if (products.length > 6 && names.length > 1) {
       kinds.hidden = false;
@@ -331,15 +357,21 @@
         showProducts();
       });
     }
+    if (stockPage) {
+      search.closest('[hidden]').hidden = false;
+      return showProducts();
+    }
     // If the list arrives after someone has scrolled past it, keep what they're reading where it is.
     const page = document.documentElement.style, after = productsPart.nextElementSibling, was = after.getBoundingClientRect().top;
     page.overflowAnchor = 'none';
     productsPart.hidden = false;
-    $('[data-products-link]').hidden = false;
     showProducts();
     if (was < innerHeight / 2) scrollBy({ top: after.getBoundingClientRect().top - was, behavior: 'instant' });
     page.overflowAnchor = '';
-  }).catch((e) => console.warn('The products couldn’t be loaded, so that part of the page stays hidden.', e));
+  }).catch((e) => {
+    console.warn('The products couldn’t be loaded.', e);
+    if (stockPage) say('The list couldn’t be loaded. Reload the page, or message us and we’ll check for you.', "Hi CMB Modifications. I'm looking for a part.");
+  });
 
   /* ---------- enquiry ---------- */
 
@@ -367,11 +399,13 @@
 
   bikeInputs.forEach((input) => input.addEventListener('input', () => {
     bikeInputs.forEach((other) => { if (other !== input) other.value = input.value; });
-    updateAsk();
+    picker?.updateAsk();
     askPrice();
-    updateEnquiry();
+    if (form) updateEnquiry();
   }));
-  form.addEventListener('input', updateEnquiry);
-  form.addEventListener('submit', (e) => { e.preventDefault(); $('[data-enquiry-send]').click(); });
-  updateEnquiry();
+  if (form) {
+    form.addEventListener('input', updateEnquiry);
+    form.addEventListener('submit', (e) => { e.preventDefault(); $('[data-enquiry-send]').click(); });
+    updateEnquiry();
+  }
 })();
